@@ -24,8 +24,9 @@ export async function POST(req: Request) {
           'anthropic-version': '2023-06-01',
         },
         body: JSON.stringify({
-          model: 'claude-3-haiku-20240307',
-          max_tokens: 500,
+          model: 'claude-haiku-5-5',
+          max_tokens: 4000,
+          output_config: { effort: 'low' },
           messages: [
             {
               role: 'user',
@@ -59,7 +60,9 @@ Respond ONLY with the JSON, no other text.`,
 
       if (response.ok) {
         const data = await response.json();
-        const content = data.content[0].text;
+        // Thinking is on by default, so the first block may be a thinking block
+        const content =
+          data.content.find((b: { type: string }) => b.type === 'text')?.text ?? '';
 
         try {
           const result = JSON.parse(content);

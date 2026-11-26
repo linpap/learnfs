@@ -36,8 +36,9 @@ export async function POST(request: NextRequest) {
       .join('\n');
 
     const message = await anthropic.messages.create({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 1500,
+      model: 'claude-sonnet-5-5',
+      max_tokens: 8000,
+      output_config: { effort: 'low' },
       messages: [
         {
           role: 'user',
@@ -76,7 +77,9 @@ Format your response as JSON:
     });
 
     // Parse AI response
-    const responseText = message.content[0].type === 'text' ? message.content[0].text : '';
+    // Thinking is on by default, so the first block may be a thinking block
+    const textBlock = message.content.find((b) => b.type === 'text');
+    const responseText = textBlock?.type === 'text' ? textBlock.text : '';
 
     // Try to extract JSON from response
     let evaluation;
