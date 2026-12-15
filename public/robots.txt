@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://learnfs-sigma.vercel.app/sitemap.xml
+Sitemap: https://learnfs.greensolz.com/sitemap.xml
