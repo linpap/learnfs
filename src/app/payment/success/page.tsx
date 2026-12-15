@@ -104,7 +104,7 @@ function PaymentSuccessContent() {
             Go to Dashboard
           </Link>
           <Link
-            href="mailto:support@learnfs.dev"
+            href="mailto:support@learnfs.com"
             className="px-6 py-3 bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white font-medium rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700"
           >
             Contact Support
