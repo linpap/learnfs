@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode, useMemo, useCallback } from 'react'
 import { User, AuthError, AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
+import { migrateLocalProgress } from '@/lib/progress'
 
 interface AuthContextType {
   user: User | null
@@ -61,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq('user_id', user.id)
         .eq('is_active', true)
         .or(`subscription_end.is.null,subscription_end.gt.${new Date().toISOString()}`)
-        .single()
+        .maybeSingle()
 
       const premium = !!data?.is_active
       setIsPremium(premium)
@@ -71,59 +72,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return false
     }
   }, [supabase, user])
-
-  const migrateLocalProgress = useCallback(async (userId: string) => {
-    if (!supabase) return
-
-    try {
-      const localProgress = localStorage.getItem('learnfs-progress')
-      if (!localProgress) return
-
-      const progress = JSON.parse(localProgress)
-      const entries = Object.entries(progress)
-
-      if (entries.length === 0) return
-
-      // Check if user already has progress in Supabase
-      const { data: existingProgress } = await supabase
-        .from('user_progress')
-        .select('lesson_id')
-        .eq('user_id', userId)
-
-      const existingLessonIds = new Set(
-        existingProgress?.map((p: { lesson_id: number }) => p.lesson_id) || []
-      )
-
-      // Only migrate lessons that don't exist in Supabase
-      const progressToInsert = entries
-        .filter(([lessonId]) => !existingLessonIds.has(parseInt(lessonId)))
-        .map(([lessonId, data]) => {
-          const progressData = data as {
-            viewed?: boolean
-            completed?: boolean
-            score?: number
-            completedAt?: string
-          }
-          return {
-            user_id: userId,
-            lesson_id: parseInt(lessonId),
-            viewed: progressData.viewed || false,
-            completed: progressData.completed || false,
-            score: progressData.score || null,
-            completed_at: progressData.completedAt || null,
-          }
-        })
-
-      if (progressToInsert.length > 0) {
-        await supabase.from('user_progress').insert(progressToInsert)
-      }
-
-      // Clear localStorage after successful migration
-      localStorage.removeItem('learnfs-progress')
-    } catch (error) {
-      console.error('Failed to migrate local progress:', error)
-    }
-  }, [supabase])
 
   useEffect(() => {
     // If Supabase is not configured, just set loading to false
@@ -143,13 +91,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event: AuthChangeEvent, session: Session | null) => {
+      (event: AuthChangeEvent, session: Session | null) => {
         setUser(session?.user ?? null)
         setLoading(false)
 
         // Migrate localStorage progress on sign in
+        // Deferred: supabase-js deadlocks if it is called inside this callback
         if (event === 'SIGNED_IN' && session?.user) {
-          await migrateLocalProgress(session.user.id)
+          const userId = session.user.id
+          setTimeout(() => migrateLocalProgress(userId), 0)
         }
 
         // Reset premium and admin status on sign out
@@ -163,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       subscription.unsubscribe()
     }
-  }, [supabase, migrateLocalProgress])
+  }, [supabase])
 
   // Check premium status when user changes
   useEffect(() => {

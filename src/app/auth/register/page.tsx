@@ -36,9 +36,10 @@ function RegisterForm() {
     setLoading(true);
 
     try {
-      await signUp(email, password);
-      // Redirect to login page with success message
-      router.push('/auth/login?registered=true');
+      const { error } = await signUp(email, password);
+      if (error) throw error;
+      // Sign-ups are confirmed automatically, so the user is now signed in
+      router.push(redirect);
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to create account';
       setError(errorMessage);
@@ -128,9 +129,9 @@ function RegisterForm() {
 
         <p className="mt-4 text-center text-xs text-gray-500">
           By creating an account, you agree to our{' '}
-          <a href="#" className="text-blue-600 hover:underline">Terms of Service</a>
+          <Link href="/terms" className="text-blue-600 hover:underline">Terms of Service</Link>
           {' '}and{' '}
-          <a href="#" className="text-blue-600 hover:underline">Privacy Policy</a>.
+          <Link href="/privacy" className="text-blue-600 hover:underline">Privacy Policy</Link>.
         </p>
       </div>
     </div>
@@ -158,9 +159,7 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
       <header className="p-4">
-        <Link href="/">
-          <Logo size="md" />
-        </Link>
+        <Logo size="md" />
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4">

@@ -4,7 +4,9 @@ import { useState, useEffect } from 'react';
 import { PracticeExercise as PracticeExerciseType, TestResult } from '@/types/exercise';
 import CodeEditor from './CodeEditor';
 import CodeBlock from './CodeBlock';
-import { useCodeRunner } from './CodeRunner';
+import LivePreview from './LivePreview';
+import { runTests } from './CodeRunner';
+import { CSS_FIXTURES } from '@/data/exercises/fixtures';
 
 interface PracticeExerciseProps {
   exercise: PracticeExerciseType;
@@ -19,7 +21,6 @@ export default function PracticeExercise({ exercise, darkMode = false, onComplet
   const [revealedHints, setRevealedHints] = useState(0);
   const [showSolution, setShowSolution] = useState(false);
   const [activeTab, setActiveTab] = useState<'problem' | 'solution'>('problem');
-  const { runCode } = useCodeRunner();
 
   useEffect(() => {
     setCode(exercise.starterCode);
@@ -32,14 +33,14 @@ export default function PracticeExercise({ exercise, darkMode = false, onComplet
   const handleRunTests = async () => {
     setRunning(true);
     const visibleTests = exercise.testCases.filter(t => !t.isHidden);
-    const { results: testResults } = await runCode(code, visibleTests);
+    const testResults = await runTests(exercise, code, visibleTests);
     setResults(testResults);
     setRunning(false);
   };
 
   const handleSubmit = async () => {
     setRunning(true);
-    const { results: testResults } = await runCode(code, exercise.testCases);
+    const testResults = await runTests(exercise, code, exercise.testCases);
     setResults(testResults.filter(r => !exercise.testCases.find(t => t.id === r.testId)?.isHidden));
 
     const allPassed = testResults.every(r => r.passed);
@@ -256,6 +257,13 @@ export default function PracticeExercise({ exercise, darkMode = false, onComplet
               Submit
             </button>
           </div>
+
+          {exercise.previewSupport && (
+            <LivePreview
+              html={exercise.language === 'css' ? CSS_FIXTURES[exercise.id] || '' : code}
+              css={exercise.language === 'css' ? code : ''}
+            />
+          )}
 
           {/* Test Results */}
           {results.length > 0 && (

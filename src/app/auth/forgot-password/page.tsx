@@ -19,7 +19,7 @@ export default function ForgotPasswordPage() {
     try {
       const supabase = createClient();
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
+        redirectTo: `${window.location.origin}/auth/reset-password`,
       });
 
       if (error) throw error;
@@ -35,9 +35,7 @@ export default function ForgotPasswordPage() {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
         <header className="p-4">
-          <Link href="/">
-            <Logo size="md" />
-          </Link>
+          <Logo size="md" />
         </header>
 
         <main className="flex-1 flex items-center justify-center px-4">
@@ -69,9 +67,7 @@ export default function ForgotPasswordPage() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
       {/* Header */}
       <header className="p-4">
-        <Link href="/">
-          <Logo size="md" />
-        </Link>
+        <Logo size="md" />
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4">

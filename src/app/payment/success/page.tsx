@@ -2,12 +2,13 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { LESSON_COUNT, EXERCISE_COUNT } from '@/lib/course';
 import Link from 'next/link';
 import Logo from '@/components/Logo';
 import { useAuth } from '@/context/AuthContext';
 
 function PaymentSuccessContent() {
-  const { user, checkPremiumStatus } = useAuth();
+  const { user, loading, checkPremiumStatus } = useAuth();
   const searchParams = useSearchParams();
   const [verifying, setVerifying] = useState(true);
   const [verified, setVerified] = useState(false);
@@ -19,10 +20,9 @@ function PaymentSuccessContent() {
       const paymentId = searchParams.get('payment_id');
 
       if (!paymentRequestId) {
-        // No payment params - user might have navigated directly
+        // No payment params - user navigated here directly
+        setError('No payment to confirm.');
         setVerifying(false);
-        setVerified(true);
-        await checkPremiumStatus();
         return;
       }
 
@@ -51,12 +51,14 @@ function PaymentSuccessContent() {
       }
     };
 
+    if (loading) return;
     if (user) {
       verifyPayment();
     } else {
+      setError('Please sign in to confirm your payment.');
       setVerifying(false);
     }
-  }, [user, searchParams, checkPremiumStatus]);
+  }, [user, loading, searchParams, checkPremiumStatus]);
 
   if (verifying) {
     return (
@@ -124,7 +126,7 @@ function PaymentSuccessContent() {
           Payment Successful!
         </h1>
         <p className="text-lg text-gray-600 dark:text-gray-300 mb-8">
-          Welcome to LearnFS Premium! You now have full access to all 65 lessons and 150+ exercises.
+          Welcome to LearnFS Premium! You now have full access to all {LESSON_COUNT} lessons and {EXERCISE_COUNT} exercises.
         </p>
         <div className="flex justify-center gap-4">
           <Link
@@ -167,9 +169,7 @@ export default function PaymentSuccessPage() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <header className="bg-white dark:bg-gray-800 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/">
-            <Logo size="md" />
-          </Link>
+          <Logo size="md" />
           <Link href="/dashboard" className="text-sm text-gray-600 dark:text-gray-300 hover:text-blue-600">
             Dashboard
           </Link>

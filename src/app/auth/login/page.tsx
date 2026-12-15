@@ -12,7 +12,7 @@ function LoginForm() {
   const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(searchParams.get('error') || '');
   const [loading, setLoading] = useState(false);
 
   const redirect = searchParams.get('redirect') || '/dashboard';
@@ -24,7 +24,8 @@ function LoginForm() {
     setLoading(true);
 
     try {
-      await signIn(email, password);
+      const { error } = await signIn(email, password);
+      if (error) throw error;
       router.push(redirect);
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to sign in';
@@ -132,9 +133,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
       <header className="p-4">
-        <Link href="/">
-          <Logo size="md" />
-        </Link>
+        <Logo size="md" />
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4">

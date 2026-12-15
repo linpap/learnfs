@@ -1,19 +1,19 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, notFound } from 'next/navigation';
 import Link from 'next/link';
 import Logo from '@/components/Logo';
 import Quiz from '@/components/Quiz';
-import CodeBlock from '@/components/CodeBlock';
 import { useAuth } from '@/context/AuthContext';
 import { getLessonById, getAdjacentLessons } from '@/data/lessons';
+import { saveLessonCompleted } from '@/lib/progress';
+import { LESSON_COUNT } from '@/lib/course';
 import { Lesson } from '@/types/lesson';
 
 export default function LessonPage() {
   const params = useParams();
-  const router = useRouter();
-  const { user, isPremium, loading } = useAuth();
+  const { user } = useAuth();
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [adjacentLessons, setAdjacentLessons] = useState<{ prev: Lesson | null; next: Lesson | null }>({ prev: null, next: null });
   const [showQuiz, setShowQuiz] = useState(false);
@@ -35,20 +35,13 @@ export default function LessonPage() {
     }
   }, [lessonId]);
 
-  // Check access
-  useEffect(() => {
-    if (!loading && lesson) {
-      const isFreeLesson = lesson.month === 1;
-      if (!isFreeLesson && !isPremium) {
-        router.push('/premium');
-      }
-    }
-  }, [loading, lesson, isPremium, router]);
-
   const handleQuizComplete = (finalScore: number, totalQuestions: number) => {
     setScore(finalScore);
     setQuizCompleted(true);
+    saveLessonCompleted(lessonId, Math.round((finalScore / totalQuestions) * 100), user?.id);
   };
+
+  if (!getLessonById(lessonId)) notFound();
 
   if (!lesson) {
     return (
@@ -67,9 +60,7 @@ export default function LessonPage() {
       <header className="bg-white dark:bg-gray-800 shadow-sm sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link href="/">
-              <Logo size="sm" />
-            </Link>
+            <Logo size="sm" />
             <span className="text-gray-300 dark:text-gray-600">|</span>
             <Link href="/curriculum" className="text-sm text-gray-600 dark:text-gray-300 hover:text-blue-600">
               Curriculum
@@ -77,7 +68,7 @@ export default function LessonPage() {
           </div>
           <div className="flex items-center gap-4">
             <span className="text-sm text-gray-500">
-              Lesson {lesson.id} of 65
+              Lesson {lesson.id} of {LESSON_COUNT}
             </span>
             {user && (
               <Link href="/dashboard" className="text-sm text-gray-600 dark:text-gray-300 hover:text-blue-600">
@@ -94,7 +85,7 @@ export default function LessonPage() {
           <div className="h-1 bg-gray-200 dark:bg-gray-700">
             <div
               className="h-full bg-gradient-to-r from-emerald-500 to-blue-600 transition-all duration-500"
-              style={{ width: `${(lesson.id / 65) * 100}%` }}
+              style={{ width: `${(lesson.id / LESSON_COUNT) * 100}%` }}
             />
           </div>
         </div>

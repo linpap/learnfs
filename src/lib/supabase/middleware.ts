@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { FREE_LESSON_COUNT } from '@/lib/course'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
@@ -68,15 +69,13 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
-  // Protected routes: Lesson 13 and above require authentication + premium
-  // First 12 lessons (Month 1) are free
+  // Protected routes: lessons after the free ones require authentication + premium
   const lessonMatch = url.pathname.match(/^\/lesson\/(\d+)$/)
 
   if (lessonMatch) {
     const lessonId = parseInt(lessonMatch[1], 10)
-    const FREE_LESSONS = Array.from({ length: 12 }, (_, i) => i + 1) // Lessons 1-12
 
-    if (!FREE_LESSONS.includes(lessonId)) {
+    if (lessonId > FREE_LESSON_COUNT) {
       if (!user) {
         // Redirect to login with return URL
         const loginUrl = new URL('/auth/login', request.url)
@@ -84,14 +83,14 @@ export async function updateSession(request: NextRequest) {
         return NextResponse.redirect(loginUrl)
       }
 
-      // Check premium status for lessons 13+
+      // Check premium status
       const { data: premiumData } = await supabase
         .from('learnfs_user_premium')
         .select('is_active')
         .eq('user_id', user.id)
         .eq('is_active', true)
         .or(`subscription_end.is.null,subscription_end.gt.${new Date().toISOString()}`)
-        .single()
+        .maybeSingle()
 
       if (!premiumData?.is_active) {
         // Redirect to premium page

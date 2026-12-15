@@ -4,7 +4,7 @@ import { challenges } from '@/data/challenges';
 import { exercises } from '@/data/exercises';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://learnfs.vercel.app';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://learnfs-sigma.vercel.app';
 
   // Static pages
   const staticPages = [

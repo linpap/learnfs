@@ -45,9 +45,7 @@ export default function ExercisePage() {
       <header className="bg-white dark:bg-gray-800 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link href="/">
-              <Logo size="sm" />
-            </Link>
+            <Logo size="sm" />
             <span className="text-gray-300 dark:text-gray-600">|</span>
             <Link href="/practice" className="text-sm text-gray-600 dark:text-gray-300 hover:text-blue-600">
               Practice

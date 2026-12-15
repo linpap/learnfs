@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { EXERCISE_COUNT } from '@/lib/course';
 import Link from 'next/link';
 import Logo from '@/components/Logo';
 import Footer from '@/components/Footer';
@@ -194,7 +195,7 @@ export default function Home() {
                   </svg>
                 ),
                 title: 'Hands-On Practice',
-                description: '150+ coding exercises with instant feedback and test validation.',
+                description: `${EXERCISE_COUNT} coding exercises with instant feedback and test validation.`,
               },
               {
                 icon: (

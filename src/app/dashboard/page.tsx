@@ -7,6 +7,8 @@ import Logo from '@/components/Logo';
 import { useAuth } from '@/context/AuthContext';
 import { lessons, getLessonsByMonth } from '@/data/lessons';
 import { MONTHS } from '@/types/lesson';
+import { loadCompletedLessons } from '@/lib/progress';
+import { EXERCISE_COUNT } from '@/lib/course';
 
 export default function DashboardPage() {
   const { user, loading, isPremium, signOut } = useAuth();
@@ -19,15 +21,9 @@ export default function DashboardPage() {
     }
   }, [user, loading, router]);
 
-  // Load progress from localStorage (in production, this would be from Supabase)
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('learnfs_progress');
-      if (saved) {
-        setProgress(JSON.parse(saved));
-      }
-    }
-  }, []);
+    if (user) loadCompletedLessons(user.id).then(setProgress);
+  }, [user]);
 
   const completedLessons = Object.values(progress).filter(Boolean).length;
   const totalLessons = lessons.length;
@@ -61,9 +57,7 @@ export default function DashboardPage() {
       {/* Header */}
       <header className="bg-white dark:bg-gray-800 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/">
-            <Logo size="md" />
-          </Link>
+          <Logo size="md" />
           <div className="flex items-center gap-4">
             {isPremium && (
               <span className="px-3 py-1 text-sm font-medium bg-gradient-to-r from-emerald-500 to-blue-500 text-white rounded-full">
@@ -125,7 +119,7 @@ export default function DashboardPage() {
               </svg>
             </div>
             <h3 className="font-semibold text-gray-900 dark:text-white mb-1">View Curriculum</h3>
-            <p className="text-sm text-gray-500">Browse all 65 lessons</p>
+            <p className="text-sm text-gray-500">Browse all {totalLessons} lessons</p>
           </Link>
 
           <Link
@@ -138,7 +132,7 @@ export default function DashboardPage() {
               </svg>
             </div>
             <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Practice Coding</h3>
-            <p className="text-sm text-gray-500">150+ exercises</p>
+            <p className="text-sm text-gray-500">{EXERCISE_COUNT} exercises</p>
           </Link>
 
           {!isPremium ? (
@@ -217,7 +211,7 @@ export default function DashboardPage() {
             Continue Learning
           </h2>
           <div className="space-y-3">
-            {lessons.slice(0, 5).map((lesson) => {
+            {lessons.filter((l) => !progress[l.id]).slice(0, 5).map((lesson) => {
               const isCompleted = progress[lesson.id];
               const isLocked = lesson.month > 1 && !isPremium;
               return (

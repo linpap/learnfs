@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { LESSON_COUNT, EXERCISE_COUNT, FREE_LESSON_COUNT } from '@/lib/course';
 import Link from 'next/link';
 import Logo from '@/components/Logo';
 import { useAuth } from '@/context/AuthContext';
@@ -27,7 +28,7 @@ export default function PremiumPage() {
   const features = [
     {
       title: 'Full Curriculum Access',
-      description: 'Unlock all 65 lessons across 6 months of content',
+      description: `Unlock all ${LESSON_COUNT} lessons across 6 months of content`,
       icon: (
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
@@ -35,7 +36,7 @@ export default function PremiumPage() {
       ),
     },
     {
-      title: '150+ Practice Exercises',
+      title: `${EXERCISE_COUNT} Practice Exercises`,
       description: 'Hands-on coding challenges with instant feedback',
       icon: (
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -86,9 +87,7 @@ export default function PremiumPage() {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
         <header className="bg-white dark:bg-gray-800 shadow-sm">
           <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-            <Link href="/">
-              <Logo size="md" />
-            </Link>
+            <Logo size="md" />
             <Link href="/dashboard" className="text-sm text-gray-600 dark:text-gray-300 hover:text-blue-600">
               Dashboard
             </Link>
@@ -105,7 +104,7 @@ export default function PremiumPage() {
             You're Already Premium!
           </h1>
           <p className="text-lg text-gray-600 dark:text-gray-300 mb-8">
-            You have full access to all 65 lessons and 150+ exercises.
+            You have full access to all {LESSON_COUNT} lessons and {EXERCISE_COUNT} exercises.
           </p>
           <div className="flex justify-center gap-4">
             <Link
@@ -131,9 +130,7 @@ export default function PremiumPage() {
       {/* Header */}
       <header className="bg-white dark:bg-gray-800 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/">
-            <Logo size="md" />
-          </Link>
+          <Logo size="md" />
           <div className="flex items-center gap-4">
             {user ? (
               <Link href="/dashboard" className="text-sm text-gray-600 dark:text-gray-300 hover:text-blue-600">
@@ -155,7 +152,7 @@ export default function PremiumPage() {
             Unlock Your Full-Stack Journey
           </h1>
           <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            Get unlimited access to all 65 lessons, 150+ exercises, and become a full-stack developer.
+            Get unlimited access to all {LESSON_COUNT} lessons, {EXERCISE_COUNT} exercises, and become a full-stack developer.
           </p>
         </div>
 
@@ -211,13 +208,13 @@ export default function PremiumPage() {
                   <svg className="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                   </svg>
-                  <span className="text-gray-700 dark:text-gray-300">All 65 lessons (Months 1-6)</span>
+                  <span className="text-gray-700 dark:text-gray-300">All {LESSON_COUNT} lessons (Months 1-6)</span>
                 </li>
                 <li className="flex items-center gap-3">
                   <svg className="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                   </svg>
-                  <span className="text-gray-700 dark:text-gray-300">150+ coding exercises</span>
+                  <span className="text-gray-700 dark:text-gray-300">{EXERCISE_COUNT} coding exercises</span>
                 </li>
                 <li className="flex items-center gap-3">
                   <svg className="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
@@ -241,7 +238,7 @@ export default function PremiumPage() {
               <button
                 onClick={async () => {
                   if (!user) {
-                    window.location.href = '/auth/register?redirect=premium';
+                    window.location.href = '/auth/register?redirect=/premium';
                     return;
                   }
 
@@ -314,7 +311,7 @@ export default function PremiumPage() {
             {[
               {
                 q: 'What do I get with the free tier?',
-                a: 'Month 1 (12 lessons) covering HTML, CSS, and JavaScript basics is completely free. No credit card required.',
+                a: `Month 1 (${FREE_LESSON_COUNT} lessons) covering HTML and CSS is completely free. No credit card required.`,
               },
               {
                 q: 'Can I cancel anytime?',

@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
 import Logo from '@/components/Logo';
 import CodeEditor from '@/components/CodeEditor';
 import LivePreview from '@/components/LivePreview';
@@ -155,9 +154,7 @@ export default function ChallengePage() {
       <header className="bg-gray-800 border-b border-gray-700">
         <div className="max-w-full mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link href="/challenges">
-              <Logo size="sm" />
-            </Link>
+            <Logo size="sm" />
             <span className="text-gray-600">|</span>
             <div>
               <span className="text-xs text-pink-400 font-medium">Phase {challenge.phase}</span>

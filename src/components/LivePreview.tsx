@@ -1,7 +1,5 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-
 interface LivePreviewProps {
   html: string;
   css: string;
@@ -10,18 +8,8 @@ interface LivePreviewProps {
 }
 
 export default function LivePreview({ html, css, javascript = '', height = '300px' }: LivePreviewProps) {
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!iframeRef.current) return;
-
-    const document = iframeRef.current.contentDocument;
-    if (!document) return;
-
-    setError(null);
-
-    const content = `
+  // srcDoc, because a sandboxed frame cannot be written to from outside
+  const content = `
 <!DOCTYPE html>
 <html>
 <head>
@@ -52,15 +40,6 @@ export default function LivePreview({ html, css, javascript = '', height = '300p
 </html>
     `;
 
-    try {
-      document.open();
-      document.write(content);
-      document.close();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Preview error');
-    }
-  }, [html, css, javascript]);
-
   return (
     <div className="live-preview-container rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700">
       <div className="flex items-center justify-between px-4 py-2 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
@@ -72,19 +51,13 @@ export default function LivePreview({ html, css, javascript = '', height = '300p
           Live Preview
         </span>
       </div>
-      {error ? (
-        <div className="p-4 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm">
-          Error: {error}
-        </div>
-      ) : (
-        <iframe
-          ref={iframeRef}
-          title="Live Preview"
-          className="w-full bg-white"
-          style={{ height }}
-          sandbox="allow-scripts"
-        />
-      )}
+      <iframe
+        title="Live Preview"
+        className="w-full bg-white"
+        style={{ height }}
+        sandbox="allow-scripts"
+        srcDoc={content}
+      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { LESSON_COUNT } from "@/lib/course";
 import { AuthProvider } from "@/context/AuthContext";
 
 const geistSans = Geist({
@@ -15,20 +16,19 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "LearnFS - Full-Stack Web Development Course",
-  description: "Master full-stack web development in 6 months with 65 comprehensive lessons. Learn HTML, CSS, JavaScript, React, Next.js, Node.js, databases, and deployment.",
+  description: `Master full-stack web development in 6 months with ${LESSON_COUNT} comprehensive lessons. Learn HTML, CSS, JavaScript, React, Next.js, Node.js, databases, and deployment.`,
   keywords: ["full-stack", "web development", "JavaScript", "React", "Next.js", "Node.js", "TypeScript", "learn coding", "programming course", "web dev tutorial"],
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
   icons: {
     icon: [
       { url: '/favicon.svg', type: 'image/svg+xml' },
-      { url: '/favicon.ico', sizes: 'any' },
     ],
     apple: '/apple-touch-icon.png',
   },
   manifest: '/manifest.json',
   openGraph: {
     title: "LearnFS - Full-Stack Web Development Course",
-    description: "Master full-stack web development in 6 months with 65 comprehensive lessons. From HTML basics to production deployment.",
+    description: `Master full-stack web development in 6 months with ${LESSON_COUNT} comprehensive lessons. From HTML basics to production deployment.`,
     type: "website",
     locale: "en_US",
     siteName: "LearnFS",
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "LearnFS - Full-Stack Web Development Course",
-    description: "Master full-stack web development in 6 months with 65 comprehensive lessons.",
+    description: `Master full-stack web development in 6 months with ${LESSON_COUNT} comprehensive lessons.`,
   },
   robots: {
     index: true,

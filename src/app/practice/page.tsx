@@ -25,9 +25,7 @@ export default function PracticePage() {
       <header className="bg-white dark:bg-gray-800 shadow-sm sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link href="/">
-              <Logo size="md" />
-            </Link>
+            <Logo size="md" />
             <span className="text-gray-300 dark:text-gray-600">|</span>
             <span className="text-lg font-semibold text-gray-900 dark:text-white">Practice</span>
           </div>
@@ -52,7 +50,7 @@ export default function PracticePage() {
             Practice Exercises
           </h1>
           <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            150+ hands-on coding challenges to reinforce your learning. Write real code with instant feedback.
+            {exercises.length} hands-on coding challenges to reinforce your learning. Write real code with instant feedback.
           </p>
         </div>
 

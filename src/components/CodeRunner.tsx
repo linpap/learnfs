@@ -1,196 +1,71 @@
 'use client';
 
-import { useRef, useCallback } from 'react';
-import { TestCase, TestResult } from '@/types/exercise';
+import { PracticeExercise, TestCase, TestResult } from '@/types/exercise';
+import { CSS_FIXTURES, REACT_FIXTURES } from '@/data/exercises/fixtures';
 
-interface CodeRunnerProps {
-  onResults: (results: TestResult[]) => void;
-  onError: (error: string) => void;
-  onRunning: (running: boolean) => void;
-}
+const TIMEOUT_MS = 10000;
 
-export default function CodeRunner({ onResults, onError, onRunning }: CodeRunnerProps) {
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+type Outcome = { actual?: string; error?: string };
 
-  const executeInSandbox = useCallback((code: string, testCase: TestCase): Promise<TestResult> => {
-    return new Promise((resolve) => {
-      const timeout = setTimeout(() => {
-        resolve({
-          testId: testCase.id,
-          passed: false,
-          input: testCase.input,
-          expected: testCase.expectedOutput,
-          actual: '',
-          error: 'Execution timed out (5 seconds)',
-        });
-      }, 5000);
-
-      try {
-        const wrappedCode = `
-          ${code}
-
-          try {
-            const __result__ = ${testCase.input};
-            JSON.stringify(__result__);
-          } catch (e) {
-            'ERROR: ' + e.message;
-          }
-        `;
-
-        const fn = new Function(wrappedCode);
-        const rawResult = fn();
-
-        clearTimeout(timeout);
-
-        const actual = typeof rawResult === 'string' && rawResult.startsWith('ERROR:')
-          ? rawResult
-          : JSON.stringify(rawResult);
-
-        const normalizedActual = actual.replace(/\s/g, '');
-        const normalizedExpected = testCase.expectedOutput.replace(/\s/g, '');
-
-        resolve({
-          testId: testCase.id,
-          passed: normalizedActual === normalizedExpected,
-          input: testCase.input,
-          expected: testCase.expectedOutput,
-          actual: actual,
-        });
-      } catch (err) {
-        clearTimeout(timeout);
-        resolve({
-          testId: testCase.id,
-          passed: false,
-          input: testCase.input,
-          expected: testCase.expectedOutput,
-          actual: '',
-          error: err instanceof Error ? err.message : 'Execution error',
-        });
-      }
-    });
-  }, []);
-
-  const runCode = useCallback(async (code: string, testCases: TestCase[]) => {
-    onRunning(true);
-    onError('');
-
-    const results: TestResult[] = [];
-
-    for (const testCase of testCases) {
-      try {
-        const result = await executeInSandbox(code, testCase);
-        results.push(result);
-      } catch (err) {
-        results.push({
-          testId: testCase.id,
-          passed: false,
-          input: testCase.input,
-          expected: testCase.expectedOutput,
-          actual: '',
-          error: err instanceof Error ? err.message : 'Unknown error',
-        });
-      }
-    }
-
-    onResults(results);
-    onRunning(false);
-  }, [onResults, onError, onRunning, executeInSandbox]);
-
-  return (
-    <div style={{ display: 'none' }}>
-      <iframe
-        ref={iframeRef}
-        sandbox="allow-scripts"
-        title="Code Runner Sandbox"
-      />
-    </div>
-  );
-}
-
-// Export a hook for using the code runner
-export function useCodeRunner() {
-  const runCode = async (
-    code: string,
-    testCases: TestCase[]
-  ): Promise<{ results: TestResult[]; error?: string }> => {
-    const results: TestResult[] = [];
-
-    for (const testCase of testCases) {
-      try {
-        const result = await executeTest(code, testCase);
-        results.push(result);
-      } catch (err) {
-        results.push({
-          testId: testCase.id,
-          passed: false,
-          input: testCase.input,
-          expected: testCase.expectedOutput,
-          actual: '',
-          error: err instanceof Error ? err.message : 'Unknown error',
-        });
-      }
-    }
-
-    return { results };
+function runInSandbox(exercise: PracticeExercise, code: string, testCases: TestCase[]): Promise<Outcome[]> {
+  const isReact = exercise.exerciseType === 'react';
+  const job = {
+    type: isReact ? 'react' : exercise.language,
+    code,
+    inputs: testCases.map((t) => t.input),
+    cssHtml: CSS_FIXTURES[exercise.id] || '',
+    mount: REACT_FIXTURES[exercise.id],
   };
+  const scripts = [...(isReact ? ['react', 'react-dom', 'babel'] : []), 'runner']
+    .map((f) => `<script src="${window.location.origin}/vendor/${f}.js"></script>`)
+    .join('');
+  const payload = JSON.stringify(job).replace(/</g, '\\u003c');
 
-  return { runCode };
+  return new Promise((resolve) => {
+    const iframe = document.createElement('iframe');
+    // No allow-same-origin: learner code cannot reach this page or its session.
+    iframe.setAttribute('sandbox', 'allow-scripts');
+    // Off-screen rather than display:none, so computed styles are real.
+    iframe.style.cssText = 'position:fixed;left:-10000px;top:0;width:1024px;height:768px;border:0';
+
+    const finish = (outcomes: Outcome[]) => {
+      clearTimeout(timer);
+      window.removeEventListener('message', onMessage);
+      iframe.remove();
+      resolve(outcomes);
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== iframe.contentWindow || event.data?.source !== 'learnfs-runner') return;
+      finish(event.data.outcomes);
+    };
+    const timer = setTimeout(
+      () => finish(testCases.map(() => ({ error: `Execution timed out (${TIMEOUT_MS / 1000} seconds)` }))),
+      TIMEOUT_MS
+    );
+
+    window.addEventListener('message', onMessage);
+    iframe.srcdoc = `<!DOCTYPE html><html><head>${scripts}</head><body><script>runExercise(${payload})</script></body></html>`;
+    document.body.appendChild(iframe);
+  });
 }
 
-async function executeTest(code: string, testCase: TestCase): Promise<TestResult> {
-  return new Promise((resolve) => {
-    const timeout = setTimeout(() => {
-      resolve({
-        testId: testCase.id,
-        passed: false,
-        input: testCase.input,
-        expected: testCase.expectedOutput,
-        actual: '',
-        error: 'Execution timed out (5 seconds)',
-      });
-    }, 5000);
+const normalize = (value: string) => value.replace(/\s/g, '');
 
-    try {
-      const wrappedCode = `
-        ${code}
-
-        try {
-          const __result__ = ${testCase.input};
-          JSON.stringify(__result__);
-        } catch (e) {
-          'ERROR: ' + e.message;
-        }
-      `;
-
-      const fn = new Function(wrappedCode);
-      const rawResult = fn();
-
-      clearTimeout(timeout);
-
-      const actual = typeof rawResult === 'string' && rawResult.startsWith('ERROR:')
-        ? rawResult
-        : JSON.stringify(rawResult);
-
-      const normalizedActual = actual.replace(/\s/g, '');
-      const normalizedExpected = testCase.expectedOutput.replace(/\s/g, '');
-
-      resolve({
-        testId: testCase.id,
-        passed: normalizedActual === normalizedExpected,
-        input: testCase.input,
-        expected: testCase.expectedOutput,
-        actual: actual,
-      });
-    } catch (err) {
-      clearTimeout(timeout);
-      resolve({
-        testId: testCase.id,
-        passed: false,
-        input: testCase.input,
-        expected: testCase.expectedOutput,
-        actual: '',
-        error: err instanceof Error ? err.message : 'Execution error',
-      });
-    }
+export async function runTests(
+  exercise: PracticeExercise,
+  code: string,
+  testCases: TestCase[]
+): Promise<TestResult[]> {
+  const outcomes = await runInSandbox(exercise, code, testCases);
+  return testCases.map((test, i) => {
+    const { actual = '', error } = outcomes[i] ?? { error: 'Test did not run' };
+    return {
+      testId: test.id,
+      passed: !error && normalize(actual) === normalize(test.expectedOutput),
+      input: test.input,
+      expected: test.expectedOutput,
+      actual,
+      error,
+    };
   });
 }

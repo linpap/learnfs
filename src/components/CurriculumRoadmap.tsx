@@ -6,11 +6,11 @@ import { Lesson, MONTHS } from '@/types/lesson';
 
 interface CurriculumRoadmapProps {
   lessons: Lesson[];
-  userProgress?: Record<number, { completed: boolean }>;
+  completed?: Record<number, boolean>;
   isPremium?: boolean;
 }
 
-export default function CurriculumRoadmap({ lessons, userProgress = {}, isPremium = false }: CurriculumRoadmapProps) {
+export default function CurriculumRoadmap({ lessons, completed: completedLessons = {}, isPremium = false }: CurriculumRoadmapProps) {
   const [expandedMonth, setExpandedMonth] = useState<number | null>(1);
 
   const getLessonsByMonth = (month: number) => {
@@ -19,7 +19,7 @@ export default function CurriculumRoadmap({ lessons, userProgress = {}, isPremiu
 
   const getMonthProgress = (month: number) => {
     const monthLessons = getLessonsByMonth(month);
-    const completed = monthLessons.filter(l => userProgress[l.id]?.completed).length;
+    const completed = monthLessons.filter(l => completedLessons[l.id]).length;
     return { completed, total: monthLessons.length };
   };
 
@@ -111,7 +111,7 @@ export default function CurriculumRoadmap({ lessons, userProgress = {}, isPremiu
             {isExpanded && (
               <div className="divide-y divide-gray-200 dark:divide-gray-700">
                 {monthLessons.map((lesson) => {
-                  const isCompleted = userProgress[lesson.id]?.completed;
+                  const isCompleted = completedLessons[lesson.id];
                   const lessonLocked = isLocked;
 
                   return (

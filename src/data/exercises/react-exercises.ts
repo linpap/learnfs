@@ -743,6 +743,20 @@ function App() {
     </div>,
     document.body
   );
+}
+
+function App() {
+  const [showModal, setShowModal] = useState(false);
+
+  return (
+    <div>
+      <button onClick={() => setShowModal(true)}>Open Modal</button>
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)}>
+        <h2>Modal Content</h2>
+        <p>This is a modal!</p>
+      </Modal>
+    </div>
+  );
 }`,
     testCases: [
       { id: '1', description: 'Should have open modal button', input: 'document.querySelector("button") !== null', expectedOutput: 'true' },

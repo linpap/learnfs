@@ -1,3 +1,4 @@
+import { LESSON_COUNT, EXERCISE_COUNT } from '@/lib/course';
 import Link from 'next/link';
 import Logo from '@/components/Logo';
 import Footer from '@/components/Footer';
@@ -13,9 +14,7 @@ export default function AboutPage() {
       {/* Header */}
       <header className="bg-white dark:bg-gray-800 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/">
-            <Logo size="md" />
-          </Link>
+          <Logo size="md" />
           <Link href="/auth/login" className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700">
             Get Started
           </Link>
@@ -62,7 +61,7 @@ export default function AboutPage() {
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Structured Curriculum</h3>
                   <p className="text-gray-600 dark:text-gray-400">
-                    65 carefully ordered lessons that build upon each other, taking you from beginner to job-ready.
+                    {LESSON_COUNT} carefully ordered lessons that build upon each other, taking you from beginner to job-ready.
                   </p>
                 </div>
               </div>
@@ -73,7 +72,7 @@ export default function AboutPage() {
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Hands-On Practice</h3>
                   <p className="text-gray-600 dark:text-gray-400">
-                    150+ coding exercises and 6 major projects to apply what you learn in real-world scenarios.
+                    {EXERCISE_COUNT} coding exercises and 6 major projects to apply what you learn in real-world scenarios.
                   </p>
                 </div>
               </div>

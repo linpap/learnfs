@@ -1,17 +1,24 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Logo from '@/components/Logo';
 import CurriculumRoadmap from '@/components/CurriculumRoadmap';
 import { useAuth } from '@/context/AuthContext';
 import { lessons, getLessonsByMonth } from '@/data/lessons';
 import { MONTHS } from '@/types/lesson';
+import { loadCompletedLessons } from '@/lib/progress';
 
 export default function CurriculumPage() {
   const { user, loading, isPremium } = useAuth();
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<'roadmap' | 'list'>('roadmap');
+
+  const [completed, setCompleted] = useState<Record<number, boolean>>({});
+
+  useEffect(() => {
+    if (!loading) loadCompletedLessons(user?.id).then(setCompleted);
+  }, [loading, user]);
 
   const monthLessons = selectedMonth ? getLessonsByMonth(selectedMonth) : [];
 
@@ -20,9 +27,7 @@ export default function CurriculumPage() {
       {/* Header */}
       <header className="bg-white dark:bg-gray-800 shadow-sm sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/">
-            <Logo size="md" />
-          </Link>
+          <Logo size="md" />
           <div className="flex items-center gap-4">
             {!loading && (
               user ? (
@@ -53,7 +58,7 @@ export default function CurriculumPage() {
             Full-Stack Curriculum
           </h1>
           <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            65 comprehensive lessons across 6 months. Master web development from HTML basics to production deployment.
+            {lessons.length} comprehensive lessons across 6 months. Master web development from HTML basics to production deployment.
           </p>
         </div>
 
@@ -84,7 +89,7 @@ export default function CurriculumPage() {
         </div>
 
         {viewMode === 'roadmap' ? (
-          <CurriculumRoadmap lessons={lessons} isPremium={isPremium} />
+          <CurriculumRoadmap lessons={lessons} completed={completed} isPremium={isPremium} />
         ) : (
           <>
             {/* Month Tabs */}
@@ -241,7 +246,7 @@ export default function CurriculumPage() {
         {/* Premium CTA */}
         {!isPremium && (
           <div className="mt-12 bg-gradient-to-r from-emerald-500 via-blue-600 to-indigo-600 rounded-2xl p-8 text-center text-white">
-            <h2 className="text-2xl font-bold mb-4">Unlock All 65 Lessons</h2>
+            <h2 className="text-2xl font-bold mb-4">Unlock All {lessons.length} Lessons</h2>
             <p className="text-lg opacity-90 mb-6">
               Get full access to Months 2-6 and become a full-stack developer.
             </p>
