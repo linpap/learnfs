@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { listAllUsers } from '@/lib/supabase/users'
 
 const ADMIN_EMAILS = ['linpap@gmail.com']
 
@@ -27,33 +29,24 @@ export async function GET() {
   }
 
   try {
-    // Get all premium users with their profile info
-    const { data: premiumUsers, error } = await supabase
-      .from('user_premium')
-      .select(`
-        user_id,
-        is_active,
-        created_at,
-        profiles!inner(email)
-      `)
+    // Get all premium users with their email
+    const { data: premiumUsers, error } = await createAdminClient()
+      .from('learnfs_user_premium')
+      .select('user_id, is_active, created_at')
       .eq('is_active', true)
+      .or(`subscription_end.is.null,subscription_end.gt.${new Date().toISOString()}`)
       .order('created_at', { ascending: false })
 
     if (error) throw error
 
-    interface PremiumRow {
-      user_id: string
-      is_active: boolean
-      created_at: string
-      profiles: { email: string }
-    }
+    const emails = new Map((await listAllUsers()).map((u) => [u.id, u.email]))
 
-    const formattedUsers = (premiumUsers as PremiumRow[] | null)?.map((p) => ({
+    const formattedUsers = premiumUsers.map((p) => ({
       userId: p.user_id,
-      email: p.profiles.email,
+      email: emails.get(p.user_id) || '',
       isActive: p.is_active,
       since: p.created_at,
-    })) || []
+    }))
 
     return NextResponse.json({ premiumUsers: formattedUsers })
   } catch (error) {
@@ -80,11 +73,13 @@ export async function POST(request: NextRequest) {
 
     if (action === 'grant') {
       // Grant premium access
-      const { error } = await supabase
-        .from('user_premium')
+      const { error } = await createAdminClient()
+        .from('learnfs_user_premium')
         .upsert({
           user_id: userId,
           is_active: true,
+          plan_type: null,
+          subscription_end: null,
           created_at: new Date().toISOString(),
         }, {
           onConflict: 'user_id',
@@ -95,8 +90,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, message: 'Premium access granted' })
     } else if (action === 'revoke') {
       // Revoke premium access
-      const { error } = await supabase
-        .from('user_premium')
+      const { error } = await createAdminClient()
+        .from('learnfs_user_premium')
         .update({ is_active: false })
         .eq('user_id', userId)
 

@@ -56,10 +56,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     try {
       const { data } = await supabase
-        .from('user_premium')
+        .from('learnfs_user_premium')
         .select('is_active')
         .eq('user_id', user.id)
         .eq('is_active', true)
+        .or(`subscription_end.is.null,subscription_end.gt.${new Date().toISOString()}`)
         .single()
 
       const premium = !!data?.is_active

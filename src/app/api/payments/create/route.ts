@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { createPaymentRequest } from '@/lib/instamojo/client';
 import { PAYMENT_PLANS, PlanType } from '@/lib/instamojo/types';
 
@@ -46,8 +47,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Store payment record in database
-    const { error: insertError } = await supabase.from('payments').insert({
+    // Store payment record in database (server-only table)
+    const { error: insertError } = await createAdminClient().from('learnfs_payments').insert({
       user_id: user.id,
       payment_request_id: paymentResponse.payment_request.id,
       plan_type: planType,
@@ -58,7 +59,11 @@ export async function POST(request: NextRequest) {
 
     if (insertError) {
       console.error('Error storing payment record:', insertError);
-      // Continue anyway - payment can still be verified via webhook
+      // Without this record the payment could never be matched to the user
+      return NextResponse.json(
+        { error: 'Failed to create payment request' },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({

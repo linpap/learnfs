@@ -1,13 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { listAllUsers } from '@/lib/supabase/users'
 
 const ADMIN_EMAILS = ['linpap@gmail.com']
-
-interface ProfileRow {
-  id: string
-  email: string
-  created_at: string
-}
 
 interface PremiumRow {
   user_id: string
@@ -39,26 +35,21 @@ export async function GET(request: NextRequest) {
     const offset = (page - 1) * limit
 
     // Get users with optional search
-    let query = supabase
-      .from('profiles')
-      .select('id, email, created_at', { count: 'exact' })
-      .order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1)
-
-    if (search) {
-      query = query.ilike('email', `%${search}%`)
-    }
-
-    const { data: users, count } = await query
+    const matches = (await listAllUsers()).filter((u) =>
+      u.email.toLowerCase().includes(search.toLowerCase())
+    )
+    const count = matches.length
+    const users = matches.slice(offset, offset + limit)
 
     // Get premium status for these users
-    const typedUsers = users as ProfileRow[] | null
-    const userIds = typedUsers?.map((u) => u.id) || []
-    const { data: premiumData } = await supabase
-      .from('user_premium')
+    const { data: premiumData, error } = await createAdminClient()
+      .from('learnfs_user_premium')
       .select('user_id, is_active, created_at')
-      .in('user_id', userIds)
+      .in('user_id', users.map((u) => u.id))
       .eq('is_active', true)
+      .or(`subscription_end.is.null,subscription_end.gt.${new Date().toISOString()}`)
+
+    if (error) throw error
 
     const typedPremiumData = premiumData as PremiumRow[] | null
     const premiumMap = new Map(
@@ -66,11 +57,11 @@ export async function GET(request: NextRequest) {
     )
 
     // Combine user data with premium status
-    const usersWithPremium = typedUsers?.map((u) => ({
+    const usersWithPremium = users.map((u) => ({
       ...u,
       isPremium: premiumMap.has(u.id),
       premiumSince: premiumMap.get(u.id)?.since || null,
-    })) || []
+    }))
 
     return NextResponse.json({
       users: usersWithPremium,

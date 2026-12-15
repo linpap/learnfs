@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getPaymentRequest } from '@/lib/instamojo/client';
-import { PAYMENT_PLANS, PlanType } from '@/lib/instamojo/types';
 
 export async function POST(request: NextRequest) {
   try {
@@ -50,8 +49,8 @@ export async function POST(request: NextRequest) {
 
     // Get the payment record
     const { data: payment, error: fetchError } = await adminSupabase
-      .from('payments')
-      .select('*')
+      .from('learnfs_payments')
+      .select('id')
       .eq('payment_request_id', payment_request_id)
       .eq('user_id', user.id)
       .single();
@@ -63,47 +62,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Already processed
-    if (payment.status === 'completed') {
-      return NextResponse.json({
-        success: true,
-        status: 'completed',
-        message: 'Payment already verified',
-      });
-    }
+    const { data: subscriptionEnd, error: activateError } = await adminSupabase.rpc(
+      'learnfs_activate_payment',
+      { p_payment_request_id: payment_request_id, p_payment_id: payment_id || null }
+    );
 
-    const planType = payment.plan_type as PlanType;
-    const plan = PAYMENT_PLANS[planType];
-    const now = new Date();
-    const subscriptionEnd = new Date(now);
-    subscriptionEnd.setDate(subscriptionEnd.getDate() + plan.duration_days);
-
-    // Update payment record
-    await adminSupabase
-      .from('payments')
-      .update({
-        payment_id: payment_id || null,
-        status: 'completed',
-        completed_at: now.toISOString(),
-        subscription_start: now.toISOString(),
-        subscription_end: subscriptionEnd.toISOString(),
-      })
-      .eq('id', payment.id);
-
-    // Activate user premium status
-    const { error: upsertError } = await adminSupabase
-      .from('user_premium')
-      .upsert({
-        user_id: user.id,
-        is_active: true,
-        plan_type: planType,
-        subscription_end: subscriptionEnd.toISOString(),
-      }, {
-        onConflict: 'user_id',
-      });
-
-    if (upsertError) {
-      console.error('Error activating premium:', upsertError);
+    if (activateError || !subscriptionEnd) {
+      console.error('Error activating premium:', activateError);
       return NextResponse.json(
         { error: 'Failed to activate premium' },
         { status: 500 }

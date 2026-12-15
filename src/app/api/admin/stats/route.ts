@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { listAllUsers } from '@/lib/supabase/users'
 
 const ADMIN_EMAILS = ['linpap@gmail.com']
 
@@ -20,33 +22,27 @@ export async function GET() {
   }
 
   try {
-    // Get total users count
-    const { count: totalUsers } = await supabase
-      .from('profiles')
-      .select('*', { count: 'exact', head: true })
+    const users = await listAllUsers()
+    const totalUsers = users.length
 
     // Get premium users count
-    const { count: premiumUsers } = await supabase
-      .from('user_premium')
+    const { count: premiumUsers, error } = await createAdminClient()
+      .from('learnfs_user_premium')
       .select('*', { count: 'exact', head: true })
       .eq('is_active', true)
+      .or(`subscription_end.is.null,subscription_end.gt.${new Date().toISOString()}`)
+
+    if (error) throw error
 
     // Get users who signed up this month
     const startOfMonth = new Date()
     startOfMonth.setDate(1)
     startOfMonth.setHours(0, 0, 0, 0)
 
-    const { count: thisMonthSignups } = await supabase
-      .from('profiles')
-      .select('*', { count: 'exact', head: true })
-      .gte('created_at', startOfMonth.toISOString())
+    const thisMonthSignups = users.filter((u) => new Date(u.created_at) >= startOfMonth).length
 
     // Get recent signups (last 5)
-    const { data: recentUsers } = await supabase
-      .from('profiles')
-      .select('id, email, created_at')
-      .order('created_at', { ascending: false })
-      .limit(5)
+    const recentUsers = users.slice(0, 5)
 
     return NextResponse.json({
       totalUsers: totalUsers || 0,

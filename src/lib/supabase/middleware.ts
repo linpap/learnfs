@@ -86,10 +86,11 @@ export async function updateSession(request: NextRequest) {
 
       // Check premium status for lessons 13+
       const { data: premiumData } = await supabase
-        .from('user_premium')
+        .from('learnfs_user_premium')
         .select('is_active')
         .eq('user_id', user.id)
         .eq('is_active', true)
+        .or(`subscription_end.is.null,subscription_end.gt.${new Date().toISOString()}`)
         .single()
 
       if (!premiumData?.is_active) {
